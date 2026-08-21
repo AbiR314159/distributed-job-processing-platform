@@ -36,6 +36,7 @@ def create_job(
         enqueue_job(job.id)
 
     except Exception as exc:
+
         job.status = "enqueue_failed"
         job.error = str(exc)
 

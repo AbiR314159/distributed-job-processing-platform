@@ -21,14 +21,16 @@ def process_job(job_id: str) -> None:
 
         if job is None:
             print(
-                f"[worker] Job {job_id} does not exist."
+                f"[worker] Job {job_id} does not exist.",
+                flush=True,
             )
             return
 
         if job.status != "queued":
             print(
                 f"[worker] Skipping {job_id}: "
-                f"status={job.status}"
+                f"status={job.status}",
+                flush=True,
             )
             return
 
@@ -41,7 +43,8 @@ def process_job(job_id: str) -> None:
 
         print(
             f"[worker] Running "
-            f"{job.id} ({job.task_type})"
+            f"{job.id} ({job.task_type})",
+            flush=True,
         )
 
         try:
@@ -58,7 +61,8 @@ def process_job(job_id: str) -> None:
             db.commit()
 
             print(
-                f"[worker] Completed {job.id}"
+                f"[worker] Completed {job.id}",
+                flush=True,
             )
 
         except Exception as exc:
@@ -71,7 +75,8 @@ def process_job(job_id: str) -> None:
 
             print(
                 f"[worker] Failed "
-                f"{job.id}: {exc}"
+                f"{job.id}: {exc}",
+                flush=True,
             )
 
 
@@ -80,12 +85,14 @@ def run_worker() -> None:
     redis_client.ping()
 
     print(
-        "[worker] Redis connected"
+        "[worker] Redis connected",
+        flush=True,
     )
 
     print(
         f"[worker] Waiting on queue: "
-        f"{JOB_QUEUE}"
+        f"{JOB_QUEUE}",
+        flush=True,
     )
 
     while True:

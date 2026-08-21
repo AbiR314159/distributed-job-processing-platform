@@ -7,6 +7,7 @@ def execute_task(
 ) -> dict[str, Any]:
 
     if task_type == "compute":
+
         n = payload.get("n")
 
         if not isinstance(n, int):
