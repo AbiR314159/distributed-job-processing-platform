@@ -9,6 +9,7 @@ REDIS_URL = os.getenv(
 )
 
 JOB_QUEUE = "jobs:queue"
+RETRY_QUEUE = "jobs:retry"
 
 
 redis_client = Redis.from_url(

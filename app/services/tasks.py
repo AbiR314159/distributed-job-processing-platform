@@ -5,6 +5,7 @@ from typing import Any
 def execute_task(
     task_type: str,
     payload: dict[str, Any],
+    attempt: int = 1,
 ) -> dict[str, Any]:
 
     if task_type == "compute":
@@ -61,6 +62,33 @@ def execute_task(
 
         return {
             "slept_seconds": seconds,
+        }
+
+
+    if task_type == "flaky":
+
+        fail_until_attempt = payload.get(
+            "fail_until_attempt",
+            2,
+        )
+
+        if not isinstance(
+            fail_until_attempt,
+            int,
+        ):
+            raise ValueError(
+                "fail_until_attempt must be an integer"
+            )
+
+        if attempt <= fail_until_attempt:
+            raise RuntimeError(
+                f"simulated transient failure "
+                f"on attempt {attempt}"
+            )
+
+        return {
+            "recovered": True,
+            "successful_attempt": attempt,
         }
 
 
