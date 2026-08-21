@@ -1,0 +1,110 @@
+services:
+
+  postgres:
+    image: postgres:16-alpine
+
+    environment:
+      POSTGRES_DB: distributed_jobs
+      POSTGRES_USER: jobs
+      POSTGRES_PASSWORD: jobs
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U jobs -d distributed_jobs"
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+
+  redis:
+    image: redis:7-alpine
+
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes"
+      ]
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+
+  api:
+    build: .
+
+    command:
+      [
+        "python",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ]
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://jobs:jobs@postgres:5432/distributed_jobs
+      REDIS_URL: redis://redis:6379/0
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    ports:
+      - "8000:8000"
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+
+  worker:
+    build: .
+
+    command:
+      [
+        "python",
+        "-m",
+        "app.worker"
+      ]
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://jobs:jobs@postgres:5432/distributed_jobs
+      REDIS_URL: redis://redis:6379/0
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+
+volumes:
+  postgres_data:
