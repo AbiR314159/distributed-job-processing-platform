@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 
@@ -34,6 +35,34 @@ def execute_task(
             "n": n,
             "sum_of_squares": total,
         }
+
+
+    if task_type == "sleep":
+
+        seconds = payload.get(
+            "seconds",
+            1,
+        )
+
+        if not isinstance(
+            seconds,
+            (int, float),
+        ):
+            raise ValueError(
+                "sleep task requires numeric 'seconds'"
+            )
+
+        if seconds < 0 or seconds > 10:
+            raise ValueError(
+                "seconds must be between 0 and 10"
+            )
+
+        time.sleep(seconds)
+
+        return {
+            "slept_seconds": seconds,
+        }
+
 
     raise ValueError(
         f"Unsupported task type: {task_type}"

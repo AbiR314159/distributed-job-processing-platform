@@ -1,3 +1,5 @@
+import os
+import socket
 from datetime import datetime, timezone
 
 from app.core.database import SessionLocal
@@ -6,11 +8,19 @@ from app.models.job import Job
 from app.services.tasks import execute_task
 
 
+WORKER_NAME = os.getenv(
+    "WORKER_NAME",
+    f"{socket.gethostname()}-{os.getpid()}",
+)
+
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def process_job(job_id: str) -> None:
+def process_job(
+    job_id: str,
+) -> None:
 
     with SessionLocal() as db:
 
@@ -21,18 +31,21 @@ def process_job(job_id: str) -> None:
 
         if job is None:
             print(
-                f"[worker] Job {job_id} does not exist.",
+                f"[{WORKER_NAME}] "
+                f"Job {job_id} does not exist.",
                 flush=True,
             )
             return
 
         if job.status != "queued":
             print(
-                f"[worker] Skipping {job_id}: "
+                f"[{WORKER_NAME}] "
+                f"Skipping {job_id}: "
                 f"status={job.status}",
                 flush=True,
             )
             return
+
 
         job.status = "running"
         job.attempts += 1
@@ -42,10 +55,12 @@ def process_job(job_id: str) -> None:
         db.commit()
 
         print(
-            f"[worker] Running "
-            f"{job.id} ({job.task_type})",
+            f"[{WORKER_NAME}] "
+            f"Running {job.id} "
+            f"({job.task_type})",
             flush=True,
         )
+
 
         try:
 
@@ -54,6 +69,8 @@ def process_job(job_id: str) -> None:
                 job.payload,
             )
 
+            result["_worker"] = WORKER_NAME
+
             job.status = "completed"
             job.result = result
             job.completed_at = utc_now()
@@ -61,9 +78,11 @@ def process_job(job_id: str) -> None:
             db.commit()
 
             print(
-                f"[worker] Completed {job.id}",
+                f"[{WORKER_NAME}] "
+                f"Completed {job.id}",
                 flush=True,
             )
+
 
         except Exception as exc:
 
@@ -74,8 +93,8 @@ def process_job(job_id: str) -> None:
             db.commit()
 
             print(
-                f"[worker] Failed "
-                f"{job.id}: {exc}",
+                f"[{WORKER_NAME}] "
+                f"Failed {job.id}: {exc}",
                 flush=True,
             )
 
@@ -85,15 +104,16 @@ def run_worker() -> None:
     redis_client.ping()
 
     print(
-        "[worker] Redis connected",
+        f"[{WORKER_NAME}] Redis connected",
         flush=True,
     )
 
     print(
-        f"[worker] Waiting on queue: "
-        f"{JOB_QUEUE}",
+        f"[{WORKER_NAME}] "
+        f"Waiting on queue: {JOB_QUEUE}",
         flush=True,
     )
+
 
     while True:
 
@@ -107,7 +127,9 @@ def run_worker() -> None:
 
         _, job_id = item
 
-        process_job(job_id)
+        process_job(
+            job_id,
+        )
 
 
 if __name__ == "__main__":
