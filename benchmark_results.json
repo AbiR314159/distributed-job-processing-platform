@@ -1,0 +1,29 @@
+{
+  "workload": {
+    "jobs": 12,
+    "seconds_per_job": 0.5
+  },
+  "one_worker": {
+    "jobs": 12,
+    "seconds_per_job": 0.5,
+    "elapsed_seconds": 6.32,
+    "throughput_jobs_per_second": 1.899,
+    "distinct_workers": 1,
+    "workers": [
+      "10d5ae929eb8-1"
+    ]
+  },
+  "three_workers": {
+    "jobs": 12,
+    "seconds_per_job": 0.5,
+    "elapsed_seconds": 2.23,
+    "throughput_jobs_per_second": 5.382,
+    "distinct_workers": 3,
+    "workers": [
+      "10d5ae929eb8-1",
+      "c9d8caa9256e-1",
+      "cdb7c067f622-1"
+    ]
+  },
+  "scaling_speedup": 2.834
+}
