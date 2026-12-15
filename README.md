@@ -155,9 +155,16 @@ Workers receive job IDs from Redis and load the authoritative job state from Pos
 
 ## Reliability Boundaries
 
-The project intentionally documents where its guarantees stop.
+Workers claim attempts with a conditional PostgreSQL update. Once a job is marked
+running, another worker can recover it after 60 seconds, subject to the attempt
+limit. A late worker's result is accepted only while it still owns the current
+attempt. This timeout assumes tasks normally finish well within one minute.
+Recovery can rerun a task, so tasks with external side effects need their own
+idempotency safeguards.
 
-Queue consumption currently uses Redis `BLPOP`, so a worker crash after removing a job but before finishing the database update can leave that in-flight job without automatic recovery. PostgreSQL job creation and Redis enqueue are also separate operations rather than one atomic transaction.
+Redis `BLPOP` still removes a queue entry before the database claim. A crash in
+that gap can strand the job. PostgreSQL job creation and Redis enqueue are also
+separate operations, as are retry-state persistence and retry scheduling.
 
 Production-oriented extensions could include:
 
